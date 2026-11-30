@@ -104,10 +104,7 @@ int main(int argc, char *argv[])
 	TLOG(2);
 #endif
 	TRACE(2, "hi %d there", 3);
-	TRACEN_("notUsed", 2,
-			"hi %d there "
-				<< "joe",
-			55);
+	TRACEN_("notUsed", 2, "hi %d there " << "joe", 55);
 	if (1) TRACE(2, "in if statement");
 	else
 		TRACE(2, "in if else");

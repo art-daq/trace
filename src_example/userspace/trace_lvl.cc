@@ -48,9 +48,7 @@ main(/*  int	argc
 
 	int lvlx= 0x107;  // testing conversion between int and uint8_t
 	TRACEN("test", lvlx, "test");
-	TRACEN_("test", lvlx,
-			"test"
-				<< "ing");
+	TRACEN_("test", lvlx, "test" << "ing");
 	sub1(2);
 	usleep(1000000);
 	sub2(2);

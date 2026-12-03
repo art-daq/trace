@@ -36,9 +36,9 @@
 __attribute__((no_sanitize("thread")))
 #		endif
 #	endif
-static void
-vlntrace_user(struct timeval *tvp, int TID __attribute__((__unused__)), uint8_t lvl, const char *insert, const char *file, int line,
-			  const char *function __attribute__((__unused__)), uint16_t nargs, const char *msg, va_list ap)
+static void vlntrace_user(struct timeval *tvp, int TID __attribute__((__unused__)), uint8_t lvl, const char *insert,
+						  const char *file, int line, const char *function __attribute__((__unused__)), uint16_t nargs,
+						  const char *msg, va_list ap)
 {
 	/* I format output in a local output buffer (with specific/limited size)
 	   first. There are 2 main reasons that this is done:

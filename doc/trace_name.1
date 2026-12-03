@@ -4,7 +4,7 @@ TRACE_NAME \- how TRACE/TLOG names are formed
 .SH SYNOPSIS
 .B TLOG
 \- streaming trace macro
-.BR TRACEN "(name, lvl, ...)" 
+.BR TRACEN "(name, lvl, ...)"
 .SH DESCRIPTION
 This manual page describes how the trace "name" is determined for entries produced by the TRACE/TLOG facility.
 
@@ -64,7 +64,7 @@ export TRACE_NAME="%p-%-f"
 .nf
 /* Define module default TRACE_NAME, then include headers */
 #define TRACE_NAME "%p-%2f %~src/%H"
-#include "trace.h"
+#include "TRACE/trace.h"
 
 int main(void) {
 	TLOG_INFO() << "uses programname-2pathcomponents"; /* expands using TRACE_NAME */
@@ -74,7 +74,7 @@ int main(void) {
 .TP
 .B 2. Temporary define/undef around a block of uses:
 .nf
-#include "trace.h"
+#include "TRACE/trace.h"
 
 /* Temporarily override TRACE_NAME for the next block of TLOG/TRACEN uses */
 #define TRACE_NAME "%p-%-f %H"
@@ -89,19 +89,19 @@ TLOG_INFO() << "default name used here";
 .TP
 .B 3. Explicit name passed to TRACEN (verbatim):
 .nf
-#include "trace.h"
+#include "TRACE/trace.h"
 
 TRACEN("my_module,subpart", TLVL_INFO, "message: %d", 42);
 .fi
 
 .SH ORDERING AND RECOMMENDATION
 .PP
-.B Macro expansion:  \fBTLOG\fR/\fBTRACEN\fR macros are expanded at the site of use, so a \fB#define TRACE_NAME\fR placed after \fB#include "trace.h"\fR still affects subsequent macro expansions in the same translation unit.
+.B Macro expansion:  \fBTLOG\fR/\fBTRACEN\fR macros are expanded at the site of use, so a \fB#define TRACE_NAME\fR placed after \fB#include "TRACE/trace.h"\fR still affects subsequent macro expansions in the same translation unit.
 .PP
-.B Fallback symbol:  If \fBTRACE_NAME\fR was not defined when the header was included, the header emits a fallback symbol `static const char *TRACE_NAME = NULL;`. Defining a preprocessor macro with the same name later is allowed but can be confusing — to avoid ambiguity and the fallback symbol, prefer defining \fBTRACE_NAME\fR before including \fBtrace.h\fR or control it via the environment.
+.B Fallback symbol:  If \fBTRACE_NAME\fR was not defined when the header was included, the header emits a fallback symbol `static const char *TRACE_NAME = NULL;`. Defining a preprocessor macro with the same name later is allowed but can be confusing — to avoid ambiguity and the fallback symbol, prefer defining \fBTRACE_NAME\fR before including \fBTRACE/trace.h\fR or control it via the environment.
 
 .SH SEE ALSO
-.BR include/trace.h
+.BR include/TRACE/trace.h
 
 .SH AUTHOR
 See project source for authorship and license information.

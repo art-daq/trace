@@ -12,14 +12,14 @@ Summary
 
 Precedence and behavior
 ------------------------
-- If a `TLOG`/`TRACEN` call provides a name argument which is non-NULL and non-empty, that string is taken verbatim and immediately passed to `trace_name2TID()` (see code: [include/trace.h](include/trace.h#L1459)).
+- If a `TLOG`/`TRACEN` call provides a name argument which is non-NULL and non-empty, that string is taken verbatim and immediately passed to `trace_name2TID()` (see code: [include/TRACE/trace.h](include/TRACE/trace.h#L1459)).
 - If no explicit name is provided (or the provided name is the empty string `""`), the static helper `trace_tlog_name_()` builds the name using the `TRACE_NAME` macro or `TRACE_NAME` environment variable and then calls `trace_name2TID()` with the constructed name.
 - For calls made from the program's main/base file (where `base_file == FILEp`), `trace_tlog_name_()` will reuse the already-determined `traceTID` when available (fast path).
-- For calls made from included/header files, `trace_tlog_name_()` decides which part of the `TRACE_NAME` specification to use (see below). See implementation at [include/trace.h](include/trace.h#L1459-L1501).
+- For calls made from included/header files, `trace_tlog_name_()` decides which part of the `TRACE_NAME` specification to use (see below). See implementation at [include/TRACE/trace.h](include/TRACE/trace.h#L1459-L1501).
 
 The `TRACE_NAME` specification (format string)
 ---------------------------------------------
-- `TRACE_NAME` is not just a literal name in many cases; it is a small format/specification language interpreted by `trace_name_path()` (see [include/trace.h](include/trace.h#L1265)).
+- `TRACE_NAME` is not just a literal name in many cases; it is a small format/specification language interpreted by `trace_name_path()` (see [include/TRACE/trace.h](include/TRACE/trace.h#L1265)).
 - If `TRACE_NAME` contains a space, it is treated as two parts: the first part is used for the "base/main" file name and the second part is used for included/header files. The default `TRACE_DFLT_NAME` is `%f %H`.
 - Recognized percent sequences (summary):
   - `%%` — a literal `%`.
@@ -29,7 +29,7 @@ The `TRACE_NAME` specification (format string)
   - `~` / `^` followed by a needle — search for the needle in the path and use the remainder (search delimiter-aware).
   - `%p` — program name (`__progname`) when compiled with `TRACE_DO__PROGNAME` enabled.
 
-See the `trace_name_path()` implementation for the full parsing rules and corner cases: [include/trace.h](include/trace.h#L1258-L1510).
+See the `trace_name_path()` implementation for the full parsing rules and corner cases: [include/TRACE/trace.h](include/TRACE/trace.h#L1258-L1510).
 
 Examples
 --------
@@ -47,7 +47,7 @@ Short examples
 ```c
 /* Define module default TRACE_NAME, then include headers */
 #define TRACE_NAME "%p-%2f %~src/%H"
-#include "trace.h"
+#include "TRACE/trace.h"
 
 int main(void) {
     TLOG_INFO() << "uses programname-2pathcomponents"; /* expands using TRACE_NAME */
@@ -59,7 +59,7 @@ Explanation: the spec is two-part by space; the first part (`%p-%2f`) is used fo
 2) Temporary define/undef around a block of uses (valid when done carefully):
 
 ```c
-#include "trace.h"
+#include "TRACE/trace.h"
 
 /* Temporarily override TRACE_NAME for the next block of TLOG/TRACEN uses */
 #define TRACE_NAME "%p-%-f %H"
@@ -74,7 +74,7 @@ TLOG_INFO() << "default name used here";
 3) Explicit name passed to `TRACEN` (always verbatim):
 
 ```c
-#include "trace.h"
+#include "TRACE/trace.h"
 
 TRACEN("my_module,subpart", TLVL_INFO, "message: %d", 42);
 ```
@@ -85,23 +85,23 @@ Notes about these examples
 
 Sanitization and insertion
 --------------------------
-- `trace_name2TID()` looks up a name in the trace-name table and inserts it if absent. Non-printable or non-graph characters are replaced with `_` before insertion; long names are truncated from the left so the trailing/right-hand part (often the most significant part of a path) is preserved. See implementation: [include/trace.h](include/trace.h#L2526-L2632).
+- `trace_name2TID()` looks up a name in the trace-name table and inserts it if absent. Non-printable or non-graph characters are replaced with `_` before insertion; long names are truncated from the left so the trailing/right-hand part (often the most significant part of a path) is preserved. See implementation: [include/TRACE/trace.h](include/TRACE/trace.h#L2526-L2632).
 - If the trace-name table is full, the function will return the reserved slot (last slot) rather than inserting.
 
 Notes
 -----
 - An explicit empty string (`""`) passed as a name is treated as "not provided"; the header/path-based logic will be used instead.
-- You can define `TRACE_NAME` in source before including the headers to customize per-module default name behavior. If `TRACE_NAME` is not defined by the build or source, a static `const char *TRACE_NAME = NULL;` is provided and the environment/default is used instead (see [include/trace.h](include/trace.h#L618-L626)).
+- You can define `TRACE_NAME` in source before including the headers to customize per-module default name behavior. If `TRACE_NAME` is not defined by the build or source, a static `const char *TRACE_NAME = NULL;` is provided and the environment/default is used instead (see [include/TRACE/trace.h](include/TRACE/trace.h#L618-L626)).
 - Because `trace_tlog_name_()` may call `getenv("TRACE_NAME")` for header-file calls, there is a small runtime cost for header-local TLOG/TRACEN instances when `TRACE_NAME` isn't statically provided.
 
 Ordering and recommendation
 -------------------------
-- Macro expansion for `TLOG`/`TRACEN` happens at the site where those macros are used (not when `trace.h` is parsed). That means a `#define TRACE_NAME ...` placed after `#include "trace.h"` will still affect subsequent uses of the `TLOG`/`TRACEN` macros in the same translation unit.
-- However, if `TRACE_NAME` was not defined at include-time the header emits a fallback `static const char *TRACE_NAME = NULL;`. Defining a preprocessor macro with the same name later is permitted but can be confusing; to avoid ambiguity and the fallback symbol, prefer defining `TRACE_NAME` before including `trace.h` in a translation unit (or use the `TRACE_NAME` environment variable).
+- Macro expansion for `TLOG`/`TRACEN` happens at the site where those macros are used (not when `TRACE/trace.h` is parsed). That means a `#define TRACE_NAME ...` placed after `#include "TRACE/trace.h"` will still affect subsequent uses of the `TLOG`/`TRACEN` macros in the same translation unit.
+- However, if `TRACE_NAME` was not defined at include-time the header emits a fallback `static const char *TRACE_NAME = NULL;`. Defining a preprocessor macro with the same name later is permitted but can be confusing; to avoid ambiguity and the fallback symbol, prefer defining `TRACE_NAME` before including `TRACE/trace.h` in a translation unit (or use the `TRACE_NAME` environment variable).
 
 See also
 --------
-- `trace_tlog_name_()` implementation: [include/trace.h](include/trace.h#L1459)
-- `trace_name_path()` implementation: [include/trace.h](include/trace.h#L1258)
-- `trace_name2TID()` implementation: [include/trace.h](include/trace.h#L2526)
+- `trace_tlog_name_()` implementation: [include/TRACE/trace.h](include/TRACE/trace.h#L1459)
+- `trace_name_path()` implementation: [include/TRACE/trace.h](include/TRACE/trace.h#L1258)
+- `trace_name2TID()` implementation: [include/TRACE/trace.h](include/TRACE/trace.h#L2526)
 

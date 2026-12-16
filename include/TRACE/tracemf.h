@@ -46,9 +46,8 @@
 __attribute__((no_sanitize("thread")))
 #		endif
 #	endif
-static void
-vmftrace_user(struct timeval*, int TID, uint8_t lvl, const char* insert, const char* file, int line, uint16_t nargs,
-			  const char* msg, va_list ap)
+static void vmftrace_user(struct timeval*, int TID, uint8_t lvl, const char* insert, const char* file, int line, uint16_t nargs,
+						  const char* msg, va_list ap)
 {
 	/* I format output in a local output buffer (with specific/limited size)
 	first. There are 2 main reasons that this is done:

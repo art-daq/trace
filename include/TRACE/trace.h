@@ -709,6 +709,7 @@ static const char *TRACE_PRINT__= "%T %*e %O%*L%o %F: %M";  // Msg Limit Insert 
 
 // NOTE: No delayed formatting - except for 6 (or 7): time, lvl, pid, tid, cpu, line (and tsc).
 // IFF I can figure out a _ss = fmt::vformat( msg, ap ), then I can create a static void trace_do_fmt( x,y,z, __VA_ARGS__ )
+
 #		define TRACEF(lvl, ...)													\
 	do {																\
 		struct { char tn[TRACE_TN_BUFSZ];	} _trc_;					\
@@ -723,8 +724,8 @@ static const char *TRACE_PRINT__= "%T %*e %O%*L%o %F: %M";  // Msg Limit Insert 
 			bool do_s = traceControl_rwp->mode.bits.S && (traceLvls_p[traceTID].S & TLVLMSK(lvl_)) && trace_limit_do_print(&lclTime, &_info, _ins, sizeof(_ins)); \
 			if (do_m || do_s) {											\
 				_ss = TRACE_STD_STRING_FORMAT( __VA_ARGS__ );						\
-				if (do_m) trace(&lclTime, traceTID, lvl_, __TRACE_LINE__, __PRETTY_FUNCTION__, 0 TRACE_XTRA_PASSED, _ss.c_str()); \
-				if (do_s) TRACE_LOG_FUNCTION(&lclTime, traceTID, lvl_, _ins, __FILE__, __TRACE_LINE__, __PRETTY_FUNCTION__, 0, _ss.c_str() ); \
+				if (do_m) trace(&lclTime, traceTID, lvl_, __TRACE_LINE__, __PRETTY_FUNCTION__, 0 TRACE_XTRA_PASSED, "%s",_ss.c_str()); \
+				if (do_s) TRACE_LOG_FUNCTION(&lclTime, traceTID, lvl_, _ins, __FILE__, __TRACE_LINE__, __PRETTY_FUNCTION__, 0,_ss.c_str() ); \
 			}														\
 		}                                                                                                                             \
 	} while (0)

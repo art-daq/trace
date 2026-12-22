@@ -9,7 +9,7 @@
 
 // NOLINTBEGIN // Eric Flumerfelt <eflumerf@github.com> 7-Oct-2026: Suppress clang-tidy warnings for this header file
 #if !defined(__CUDA_ARCH__) && !defined(__ROOTCLING__)  // Allow inclusion into CUDA file (including .cu files) and ROOT parse
-#	define TRACE_REV "$Revision: 1787 $$Date: 2026-12-21 11:47:19 -0600 (Mon, 21 Dec 2026) $"
+#	define TRACE_REV "$Revision: 1788 $$Date: 2026-12-22 12:46:49 -0600 (Tue, 22 Dec 2026) $"
 
 // The C++ streamer style macros...............................................
 /*
@@ -332,7 +332,7 @@ enum tlvle_t { TRACE_LVL_ENUM_0_9, TRACE_LVL_ENUM_10_63 };
 #	endif
 
 // clang-format off
-#define TRACE_REVx $_$Revision: 1787 $_$Date: 2026-12-21 11:47:19 -0600 (Mon, 21 Dec 2026) $
+#define TRACE_REVx $_$Revision: 1788 $_$Date: 2026-12-22 12:46:49 -0600 (Tue, 22 Dec 2026) $
 // Who would ever have an identifier/token that begins with $_$???
 #define $_$Revision  0?0
 #define $_$Date      ,
@@ -437,21 +437,21 @@ static inline pid_t trace_gettid(void) { return (pid_t)syscall(TRACE_GETTID); }
 #		elif defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 202311L)
 #			define TRACE_C11_ATOMICS
 #			include <stdatomic.h>  // atomic_compare_exchange_weak
-#			define TRACE_ATOMIC_T               /*****volatile    */ _Atomic(uint32_t)
-#			define TRACE_ATOMIC_INIT            0
-#			define TRACE_ATOMIC_LOAD(ptr)       atomic_load(ptr)
-#			define TRACE_ATOMIC_STORE(ptr, val) atomic_store(ptr, val)
-#			define TRACE_THREAD_LOCAL           _Thread_local
+#			define TRACE_ATOMIC_T /*****volatile    */ _Atomic(uint32_t)
+#			define TRACE_ATOMIC_INIT                   0
+#			define TRACE_ATOMIC_LOAD(ptr)              atomic_load(ptr)
+#			define TRACE_ATOMIC_STORE(ptr, val)        atomic_store(ptr, val)
+#			define TRACE_THREAD_LOCAL                  _Thread_local
 #		elif defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 201112L) && \
 			(defined(__clang__) ||                                          \
 			 (defined __GNUC__ && defined __GNUC_MINOR__ && (10000 * __GNUC__ + 1000 * __GNUC_MINOR__) >= 49000))
 #			define TRACE_C11_ATOMICS
 #			include <stdatomic.h>  // atomic_compare_exchange_weak
-#			define TRACE_ATOMIC_T               /*****volatile    */ _Atomic(uint32_t)
-#			define TRACE_ATOMIC_INIT            ATOMIC_VAR_INIT(0)
-#			define TRACE_ATOMIC_LOAD(ptr)       atomic_load(ptr)
-#			define TRACE_ATOMIC_STORE(ptr, val) atomic_store(ptr, val)
-#			define TRACE_THREAD_LOCAL           _Thread_local
+#			define TRACE_ATOMIC_T /*****volatile    */ _Atomic(uint32_t)
+#			define TRACE_ATOMIC_INIT                   ATOMIC_VAR_INIT(0)
+#			define TRACE_ATOMIC_LOAD(ptr)              atomic_load(ptr)
+#			define TRACE_ATOMIC_STORE(ptr, val)        atomic_store(ptr, val)
+#			define TRACE_THREAD_LOCAL                  _Thread_local
 #		elif defined(__x86_64__) || defined(__i686__) || defined(__i386__)
 #			define TRACE_ATOMIC_T               uint32_t
 #			define TRACE_ATOMIC_INIT            0
@@ -709,7 +709,7 @@ static const char *TRACE_PRINT__= "%T %*e %O%*L%o %F: %M";  // Msg Limit Insert 
 #		define TRACE_SBUFSIZ__ sizeof(tsbuf__)
 /* The following is what is to be optionally used: i.e.: TRACE(2,TSPRINTF("string=%s store_int=%%d",string),store_int);
    Watch for the case where string has an imbedded "%" */
-#		define TSPRINTF(...)   (tsbuf__[0] ? &(tsbuf__[0]) : (snprintf(&(tsbuf__[0]), TRACE_SBUFSIZ__, __VA_ARGS__), &(tsbuf__[0])))
+#		define TSPRINTF(...) (tsbuf__[0] ? &(tsbuf__[0]) : (snprintf(&(tsbuf__[0]), TRACE_SBUFSIZ__, __VA_ARGS__), &(tsbuf__[0])))
 #	endif
 
 #	if defined(__cplusplus)
@@ -4926,9 +4926,7 @@ enum class TraceGuardOnExit {};
 
 template<class Fun>
 TraceGuard<Fun> scopeGuard(Fun f)
-{
-	return TraceGuard<Fun>(std::move(f));
-}
+{ return TraceGuard<Fun>(std::move(f)); }
 
 template<typename Fun>
 TraceGuard<Fun> operator+(TraceGuardOnExit, Fun &&fn)

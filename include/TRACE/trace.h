@@ -9,7 +9,7 @@
 
 // NOLINTBEGIN // Eric Flumerfelt <eflumerf@github.com> 7-Oct-2026: Suppress clang-tidy warnings for this header file
 #if !defined(__CUDA_ARCH__) && !defined(__ROOTCLING__)  // Allow inclusion into CUDA file (including .cu files) and ROOT parse
-#	define TRACE_REV "$Revision: 1784 $$Date: 2026-10-09 13:51:46 -0500 (Fri, 09 Oct 2026) $"
+#	define TRACE_REV "$Revision: 1787 $$Date: 2026-12-21 11:47:19 -0600 (Mon, 21 Dec 2026) $"
 
 // The C++ streamer style macros...............................................
 /*
@@ -332,7 +332,7 @@ enum tlvle_t { TRACE_LVL_ENUM_0_9, TRACE_LVL_ENUM_10_63 };
 #	endif
 
 // clang-format off
-#define TRACE_REVx $_$Revision: 1784 $_$Date: 2026-10-09 13:51:46 -0500 (Fri, 09 Oct 2026) $
+#define TRACE_REVx $_$Revision: 1787 $_$Date: 2026-12-21 11:47:19 -0600 (Mon, 21 Dec 2026) $
 // Who would ever have an identifier/token that begins with $_$???
 #define $_$Revision  0?0
 #define $_$Date      ,
@@ -477,11 +477,13 @@ struct trace_atomic {
 	uint32_t lck;
 	uint32_t val;
 };
-#			define TRACE_ATOMIC_T              struct trace_atomic  // clang-format off
-#		define TRACE_ATOMIC_INIT           {0}  // clang-format on
+// clang-format off
+#			define TRACE_ATOMIC_T              struct trace_atomic
+#			define TRACE_ATOMIC_INIT           {0}
 #			define TRACE_ATOMIC_LOAD(ptr)      (ptr)->val
 #			define TRACE_ATOMIC_STORE(ptr, vv) (ptr)->val= vv
 #			define TRACE_THREAD_LOCAL
+// clang-format on
 static inline uint32_t xchg_u32(__volatile__ uint32_t *m, uint32_t val)
 {
 	__asm__ __volatile__("swap [%2], %0" : "=&r"(val) : ""(val), "r"(m) : "memory");
@@ -490,7 +492,9 @@ static inline uint32_t xchg_u32(__volatile__ uint32_t *m, uint32_t val)
 static inline uint32_t cmpxchg(TRACE_ATOMIC_T *ptr, uint32_t exp, uint32_t new_)
 {
 	uint32_t old;
-	while (xchg_u32(&ptr->lck, 1) != 0);  // lock
+	// clang-format off
+	while (xchg_u32(&ptr->lck, 1) != 0) ;  // while locked
+	// clang-format on
 	old= ptr->val;
 	if (old == exp) ptr->val= new_;
 	ptr->lck= 0;  // unlock
@@ -533,6 +537,14 @@ typedef struct timeval trace_tv_t;
 #		include <linux/time.h>                                        // struct timeval
 #		include <linux/ctype.h>                                       // isgraph
 #		include <linux/version.h>                                     // KERNEL_VERSION
+#		if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
+// unsafe strncpy gone from kernel - FIXME: use "safe/truncate" str cpy in user space
+static char *strncpy(char *dst, const char *src, size_t dsize)
+{
+	strscpy(dst, src, dsize);  // will be null terminated at dsize (idx=dsize-1) if strlen(src)>=(dsize-1)
+	return dst;
+}
+#		endif
 /*****# define TMATCHCMP(pattern,str_)         (strcmp(pattern,str_)==0)    */  //MAKE MACRO RETURN TRUE IF MATCH
 #		define TMATCHCMP(needle, haystack)  strstr(haystack, needle)  //MAKE MACRO RETURN TRUE IF MATCH
 #		define TRACE_ATOMIC_T               uint32_t
@@ -817,6 +829,7 @@ static const char *TRACE_PRINT__= "%T %*e %O%*L%o %F: %M";  // Msg Limit Insert 
 #	define TRACE_XXX_0(A)
 #	define TRACE_XXX_X(A, ...) , __VA_ARGS__
 
+// clang-format off
 #	if defined(__CYGWIN__)  // check this first as __x86_64__ will also be defined
 
 #		define TRACE_XTRA_PASSED
@@ -856,25 +869,25 @@ static inline uint64_t rdtsc(void)
 				double d2 __attribute__((__unused__)), double d3 __attribute__((__unused__)),                                    \
 				double d4 __attribute__((__unused__)), double d5 __attribute__((__unused__)),                                    \
 				double d6 __attribute__((__unused__)), double d7 __attribute__((__unused__))
-#		define TRACE_PRINTF_FMT_ARG_NUM 16  // clang-format off
-#	define TRACE_VA_LIST_INIT(addr) { { 6*8, 6*8 + 8*16, addr, addr } } // clang-format of
-#	define TRACE_ENT_TV_FILLER
-#	ifdef __KERNEL__
-#	 define TRACE_TSC32(low) low = rdtsc()
-#	elif defined(__GNUC__) && (__GNUC__ < 5) // really old compiler
+#		define TRACE_PRINTF_FMT_ARG_NUM 16
+#		define TRACE_VA_LIST_INIT(addr) { { 6*8, 6*8 + 8*16, addr, addr } }
+#		define TRACE_ENT_TV_FILLER
+#		ifdef __KERNEL__
+#		 define TRACE_TSC32(low) low = rdtsc()
+#		elif defined(__GNUC__) && (__GNUC__ < 5) // really old compiler
 static inline uint64_t rdtsc(void) { uint32_t eax, edx; __asm__ __volatile__("rdtsc\n\t": "=a" (eax), "=d" (edx)); return (uint64_t)eax | (uint64_t)edx << 32; } //NOLINT
-#	 define TRACE_TSC32(low) low = rdtsc()
-#   else
-#    include <x86intrin.h>
-#	 define TRACE_TSC32(low) low = _rdtsc()
-#	endif
+#		 define TRACE_TSC32(low) low = rdtsc()
+#   	else
+#   	 include <x86intrin.h>
+#		 define TRACE_TSC32(low) low = _rdtsc()
+#		endif
 
-#elif defined(__powerpc__) && !defined(__powerpc64__)
+#	elif defined(__powerpc__) && !defined(__powerpc64__)
 
-#	define TRACE_XTRA_PASSED , 0, .0, .0, .0, .0, .0, .0, .0, .0
-#	define TRACE_XTRA_UNUSED , long l1 __attribute__((__unused__)), double d0 __attribute__((__unused__)), double d1 __attribute__((__unused__)), double d2 __attribute__((__unused__)), double d3 __attribute__((__unused__)), double d4 __attribute__((__unused__)), double d5 __attribute__((__unused__)), double d6 __attribute__((__unused__)), double d7 __attribute__((__unused__))
-#	define TRACE_PRINTF_FMT_ARG_NUM 16 // clang-format off
-#	define TRACE_VA_LIST_INIT(addr) { { 8, 8, 0, addr } }  // clang-format on
+#		define TRACE_XTRA_PASSED , 0, .0, .0, .0, .0, .0, .0, .0, .0
+#		define TRACE_XTRA_UNUSED , long l1 __attribute__((__unused__)), double d0 __attribute__((__unused__)), double d1 __attribute__((__unused__)), double d2 __attribute__((__unused__)), double d3 __attribute__((__unused__)), double d4 __attribute__((__unused__)), double d5 __attribute__((__unused__)), double d6 __attribute__((__unused__)), double d7 __attribute__((__unused__))
+#		define TRACE_PRINTF_FMT_ARG_NUM 16
+#		define TRACE_VA_LIST_INIT(addr) { { 8, 8, 0, addr } }
 #		define TRACE_ENT_TV_FILLER      uint32_t x[2];
 #		define TRACE_TSC32(low)
 
@@ -883,39 +896,39 @@ static inline uint64_t rdtsc(void) { uint32_t eax, edx; __asm__ __volatile__("rd
 #		ifdef __KERNEL__  // __aarch64__, by default, doesn't like floating point in the kernel
 #			define TRACE_XTRA_PASSED        , 0
 #			define TRACE_XTRA_UNUSED        , long l1 __attribute__((__unused__))
-#			define TRACE_PRINTF_FMT_ARG_NUM 8  // clang-format off
+#			define TRACE_PRINTF_FMT_ARG_NUM 8
 #       else
-#	 define TRACE_XTRA_PASSED , 0, .0, .0, .0, .0, .0, .0, .0, .0
-#	 define TRACE_XTRA_UNUSED , long l1 __attribute__((__unused__)), double d0 __attribute__((__unused__)), double d1 __attribute__((__unused__)), double d2 __attribute__((__unused__)), double d3 __attribute__((__unused__)), double d4 __attribute__((__unused__)), double d5 __attribute__((__unused__)), double d6 __attribute__((__unused__)), double d7 __attribute__((__unused__))
-#	 define TRACE_PRINTF_FMT_ARG_NUM 16 // clang-format off
+#	 		define TRACE_XTRA_PASSED , 0, .0, .0, .0, .0, .0, .0, .0, .0
+#	 		define TRACE_XTRA_UNUSED , long l1 __attribute__((__unused__)), double d0 __attribute__((__unused__)), double d1 __attribute__((__unused__)), double d2 __attribute__((__unused__)), double d3 __attribute__((__unused__)), double d4 __attribute__((__unused__)), double d5 __attribute__((__unused__)), double d6 __attribute__((__unused__)), double d7 __attribute__((__unused__))
+#	 		define TRACE_PRINTF_FMT_ARG_NUM 16
 #       endif
-#	define TRACE_VA_LIST_INIT(addr) { addr }  // clang-format on
+#		define TRACE_VA_LIST_INIT(addr) { addr }
 #		define TRACE_ENT_TV_FILLER
 #		define TRACE_TSC32(low)
 
 #	elif defined(__arm__)
 
-#		define TRACE_VA_LIST_INIT(addr) {addr}  // clang-format on
+#		define TRACE_VA_LIST_INIT(addr) {addr}
 #		if defined(__SIZEOF_LONG__) && __SIZEOF_LONG__ == 4
 // need to assure arguments pushed on stack start on an 8 byte aligned address
 #			define TRACE_XTRA_PASSED        , 0
 #			define TRACE_XTRA_UNUSED        , long l1 __attribute__((__unused__))
-#			define TRACE_PRINTF_FMT_ARG_NUM 8  // clang-format off
-#		define TRACE_ENT_TV_FILLER uint32_t x[2];
-#	else
-#		define TRACE_XTRA_PASSED
-#		define TRACE_XTRA_UNUSED
-#		define TRACE_PRINTF_FMT_ARG_NUM 7  // clang-format off
-#		define TRACE_ENT_TV_FILLER
-#	endif
-#	define TRACE_TSC32(low)
+#			define TRACE_PRINTF_FMT_ARG_NUM 8
+#			define TRACE_ENT_TV_FILLER uint32_t x[2];
+#		else
+#			define TRACE_XTRA_PASSED
+#			define TRACE_XTRA_UNUSED
+#			define TRACE_PRINTF_FMT_ARG_NUM 7
+#			define TRACE_ENT_TV_FILLER
+#		endif
+#		define TRACE_TSC32(low)
 
 #else
 
-#	define TRACE_XTRA_PASSED
-#	define TRACE_XTRA_UNUSED
-#	define TRACE_PRINTF_FMT_ARG_NUM 7  // clang-format off
-#	define TRACE_VA_LIST_INIT(addr) { addr }  // clang-format on
+#		define TRACE_XTRA_PASSED
+#		define TRACE_XTRA_UNUSED
+#		define TRACE_PRINTF_FMT_ARG_NUM 7
+#		define TRACE_VA_LIST_INIT(addr) { addr }
 #		if defined(__SIZEOF_LONG__) && __SIZEOF_LONG__ == 4
 #			define TRACE_ENT_TV_FILLER uint32_t x[2];
 #		else
@@ -923,7 +936,8 @@ static inline uint64_t rdtsc(void) { uint32_t eax, edx; __asm__ __volatile__("rd
 #		endif
 #		define TRACE_TSC32(low)
 
-#	endif
+#endif
+// clang-format on
 
 static void trace(trace_tv_t * /*tvp*/, int /*trcId*/, uint8_t /*lvl*/, int32_t /*line*/, const char * /*function*/,
 				  uint8_t /*nargs*/ TRACE_XTRA_UNUSED, const char * /*msg*/, ...)
@@ -1180,6 +1194,7 @@ static uint32_t trace_name2TID(const char *nn);
    code which calls inline idxCnt_add (the c11/c++11 optimizer seem to do what
    this macro does).
    NOTE: when using macro version, "add" should be of type int32_t */
+// clang-format off
 #	if 1
 #		define TRACE_IDXCNT_ADD(idxCnt, add)                                                                                    \
 			(((add) < 0) ? (((uint32_t)-(add) > (idxCnt)) ? (traceControl_p->largest_multiple - ((uint32_t)-(add) - (idxCnt))) % \
@@ -1199,6 +1214,7 @@ static uint32_t TRACE_IDXCNT_ADD(uint32_t idxCnt, int32_t add)
 	return retval;
 }
 #	endif
+// clang-fromat on
 #	define TRACE_IDXCNT_DELTA(cur, prv) (((cur) >= (prv)) ? (cur) - (prv) : (cur) - (prv) - traceControl_p->largest_zero_offset)
 
 typedef void (*trace_log_function_type)(trace_tv_t *, int, uint8_t, const char *, const char *, int, const char *, uint16_t,
@@ -1376,7 +1392,7 @@ static const char *trace_name_path(const char *spec, const char *file, const cha
 					if (needle[cpylen - 1] != '/') {
 						/* find next '/', if it exists; if not, just copy after needle??? If needle
 						   is filename ???? I wonder if this should result in goto forceF??? */
-						for (uu= 0; ccp[uu] != '/' && ccp[uu] != '\0'; ++uu);
+						for (uu= 0; ccp[uu] != '/' && ccp[uu] != '\0'; ++uu) ;
 						if (ccp[uu] == '/') ccp+= uu + 1;
 						else {
 							// Bad news: '/' not found - this means the needle is in the base/hdr filename
@@ -1649,7 +1665,7 @@ static char *trace_func_to_short_func(const char *in, char *out, size_t sz, int 
 	} else if (*((cp= in + segment_len) - 1) != ' ') {  // important/tricky -- cp should point to '(' or '<'
 		const char *endp= cp;                           // one past the end of function name
 
-		while (!strchr(funcname_delim, *--cp) && cp != in);
+		while (!strchr(funcname_delim, *--cp) && cp != in) ;
 		if (cp != in) ++cp;  // true for "sub1()::<lambda()>"
 		slen= (size_t)(endp - cp);
 		ncpylen= TRACE_MIN(slen, sz - 1);
@@ -1661,7 +1677,7 @@ static char *trace_func_to_short_func(const char *in, char *out, size_t sz, int 
 		const char *endp= cp;                // one past the end of function name
 		++overall_paren_state;               // the paren we skipped from the first strchr (cp+1)
 
-		while (!strchr(funcname_delim, *--cp) && cp != in);
+		while (!strchr(funcname_delim, *--cp) && cp != in) ;
 		if (cp != in) ++cp;  // strange if this is not true.
 		slen= (size_t)(endp - cp);
 		ncpylen= TRACE_MIN(slen, sz - 1);
@@ -4920,7 +4936,7 @@ TraceGuard<Fun> operator+(TraceGuardOnExit, Fun &&fn)
 
 }  // namespace detail
 
-#		endif
+#		endif  // __cplusplus >= 201703L
 
 #	endif  // __cplusplus
 

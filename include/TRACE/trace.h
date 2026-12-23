@@ -9,7 +9,7 @@
 
 // NOLINTBEGIN // Eric Flumerfelt <eflumerf@github.com> 7-Oct-2026: Suppress clang-tidy warnings for this header file
 #if !defined(__CUDA_ARCH__) && !defined(__ROOTCLING__)  // Allow inclusion into CUDA file (including .cu files) and ROOT parse
-#	define TRACE_REV "$Revision: 1788 $$Date: 2026-12-22 12:46:49 -0600 (Tue, 22 Dec 2026) $"
+#	define TRACE_REV "$Revision: 1789 $$Date: 2026-12-23 13:07:16 -0600 (Wed, 23 Dec 2026) $"
 
 // The C++ streamer style macros...............................................
 /*
@@ -332,7 +332,7 @@ enum tlvle_t { TRACE_LVL_ENUM_0_9, TRACE_LVL_ENUM_10_63 };
 #	endif
 
 // clang-format off
-#define TRACE_REVx $_$Revision: 1788 $_$Date: 2026-12-22 12:46:49 -0600 (Tue, 22 Dec 2026) $
+#define TRACE_REVx $_$Revision: 1789 $_$Date: 2026-12-23 13:07:16 -0600 (Wed, 23 Dec 2026) $
 // Who would ever have an identifier/token that begins with $_$???
 #define $_$Revision  0?0
 #define $_$Date      ,
@@ -717,10 +717,11 @@ static const char *TRACE_PRINT__= "%T %*e %O%*L%o %F: %M";  // Msg Limit Insert 
 // NOTE: I use the gnu extension __PRETTY_FUNCTION__ as opposed to __func__ b/c in C++ a method/function can have different arguments
 // clang-format off
 
-#	if defined(TRACE_STD_STRING_FORMAT)
+#	  if defined(TRACE_STD_STRING_FORMAT)
 
 // NOTE: No delayed formatting - except for 6 (or 7): time, lvl, pid, tid, cpu, line (and tsc).
 // IFF I can figure out a _ss = fmt::vformat( msg, ap ), then I can create a static void trace_do_fmt( x,y,z, __VA_ARGS__ )
+
 #		define TRACEF(lvl, ...)													\
 	do {																\
 		struct { char tn[TRACE_TN_BUFSZ];	} _trc_;					\
@@ -735,7 +736,10 @@ static const char *TRACE_PRINT__= "%T %*e %O%*L%o %F: %M";  // Msg Limit Insert 
 			bool do_s = traceControl_rwp->mode.bits.S && (traceLvls_p[traceTID].S & TLVLMSK(lvl_)) && trace_limit_do_print(&lclTime, &_info, _ins, sizeof(_ins)); \
 			if (do_m || do_s) {											\
 				_ss = TRACE_STD_STRING_FORMAT( __VA_ARGS__ );						\
+				_Pragma("GCC diagnostic push")							\
+				_Pragma("GCC diagnostic ignored \"-Wformat-security\"") \
 				if (do_m) trace(&lclTime, traceTID, lvl_, __TRACE_LINE__, __PRETTY_FUNCTION__, 0 TRACE_XTRA_PASSED, _ss.c_str()); \
+				_Pragma("GCC diagnostic pop")							\
 				if (do_s) TRACE_LOG_FUNCTION(&lclTime, traceTID, lvl_, _ins, __FILE__, __TRACE_LINE__, __PRETTY_FUNCTION__, 0, _ss.c_str() ); \
 			}														\
 		}                                                                                                                             \
@@ -757,7 +761,10 @@ static const char *TRACE_PRINT__= "%T %*e %O%*L%o %F: %M";  // Msg Limit Insert 
 			bool do_s = traceControl_rwp->mode.bits.S && (traceLvls_p[tid_].S & TLVLMSK(lvl_)) && trace_limit_do_print(&lclTime, &_info, _ins, sizeof(_ins)); \
 			if (do_m || do_s) {											\
 				_ss = TRACE_STD_STRING_FORMAT( __VA_ARGS__ );						\
+				_Pragma("GCC diagnostic push")							\
+				_Pragma("GCC diagnostic ignored \"-Wformat-security\"") \
 				if (do_m) trace(&lclTime, tid_, lvl_, __TRACE_LINE__, __PRETTY_FUNCTION__, 0 TRACE_XTRA_PASSED, _ss.c_str()); \
+				_Pragma("GCC diagnostic pop")							\
 				if (do_s) TRACE_LOG_FUNCTION(&lclTime, tid_, lvl_, _ins, __FILE__, __TRACE_LINE__, __PRETTY_FUNCTION__, 0, _ss.c_str() ); \
 			}														\
 		}                                                                                                                             \
@@ -765,7 +772,7 @@ static const char *TRACE_PRINT__= "%T %*e %O%*L%o %F: %M";  // Msg Limit Insert 
 
 #		define TRACEFH(lvl, ...) TRACEFN("", lvl, __VA_ARGS__) // for use in header file -- to get automatic TRACE_NAME (%f, etc)
 
-#	endif // TRACE_STD_STRING_FORMAT
+#	  endif // TRACE_STD_STRING_FORMAT
 
 /* Note: This supports using a mix of stream syntax and format args, i.e: "string is " << some_str << " and float is %f", some_float
    Note also how the macro evaluates the first part (the "FMT") only once
@@ -773,7 +780,7 @@ static const char *TRACE_PRINT__= "%T %*e %O%*L%o %F: %M";  // Msg Limit Insert 
    Note: "xx" in TRACE_ARGS_1ST(__VA_ARGS__,xx) is just a dummy arg to that macro.
    THIS IS DEPRECATED. It is nice to have for comparison tests.
 */
-#	define TRACEN_(nam, lvl, ...)										\
+#		define TRACEN_(nam, lvl, ...)										\
 	do {																\
 		struct { char tn[TRACE_TN_BUFSZ];	} _trc_;					\
 		if TRACE_INIT_CHECK(trace_name(TRACE_NAME,__TRACE_FILE__,_trc_.tn,sizeof(_trc_.tn))) { \

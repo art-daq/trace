@@ -9,7 +9,7 @@
 
 // NOLINTBEGIN // Eric Flumerfelt <eflumerf@github.com> 7-Oct-2026: Suppress clang-tidy warnings for this header file
 #if !defined(__CUDA_ARCH__) && !defined(__ROOTCLING__)  // Allow inclusion into CUDA file (including .cu files) and ROOT parse
-#	define TRACE_REV "$Revision: 1789 $$Date: 2026-12-23 13:07:16 -0600 (Wed, 23 Dec 2026) $"
+#	define TRACE_REV "$Revision: 1790 $$Date: 2026-12-29 12:41:57 -0600 (Tue, 29 Dec 2026) $"
 
 // The C++ streamer style macros...............................................
 /*
@@ -303,7 +303,7 @@
 // At some point, these may be used to produce a string which is parsed to automatically become the LVLSTRS (below)
 // There currently is a desire to have short enums (e.g. TLVL_D03), but TLVL_DBG+3 may do for the time being
 #	define TRACE_LVL_ENUM_10_63 TLVL_DEBUG_2, TLVL_DEBUG_3, TLVL_DEBUG_4, TLVL_DEBUG_5, TLVL_DEBUG_6, TLVL_DEBUG_7,	\
-		TLVL_DEBUG_8, TLVL_DEBUG_9, TLVL_DEBUG_10, TLVL_DEBUG_11, TLVL_1DEBUG_2, TLVL_DEBUG_13, TLVL_DEBUG_14, TLVL_DEBUG_15, \
+		TLVL_DEBUG_8, TLVL_DEBUG_9, TLVL_DEBUG_10, TLVL_DEBUG_11, TLVL_DEBUG_12, TLVL_DEBUG_13, TLVL_DEBUG_14, TLVL_DEBUG_15, \
 		TLVL_DEBUG_16, TLVL_DEBUG_17, TLVL_DEBUG_18, TLVL_DEBUG_19, TLVL_DEBUG_20, TLVL_DEBUG_21, TLVL_DEBUG_22, TLVL_DEBUG_23, \
 		TLVL_DEBUG_24, TLVL_DEBUG_25, TLVL_DEBUG_26, TLVL_DEBUG_27, TLVL_DEBUG_28, TLVL_DEBUG_29, TLVL_DEBUG_30, TLVL_DEBUG_31, \
 		TLVL_DEBUG_32, TLVL_DEBUG_33, TLVL_DEBUG_34, TLVL_DEBUG_35, TLVL_DEBUG_36, TLVL_DEBUG_37, TLVL_DEBUG_38, TLVL_DEBUG_39, \
@@ -332,7 +332,7 @@ enum tlvle_t { TRACE_LVL_ENUM_0_9, TRACE_LVL_ENUM_10_63 };
 #	endif
 
 // clang-format off
-#define TRACE_REVx $_$Revision: 1789 $_$Date: 2026-12-23 13:07:16 -0600 (Wed, 23 Dec 2026) $
+#define TRACE_REVx $_$Revision: 1790 $_$Date: 2026-12-29 12:41:57 -0600 (Tue, 29 Dec 2026) $
 // Who would ever have an identifier/token that begins with $_$???
 #define $_$Revision  0?0
 #define $_$Date      ,
@@ -538,12 +538,18 @@ typedef struct timeval trace_tv_t;
 #		include <linux/ctype.h>     // isgraph
 #		include <linux/version.h>   // KERNEL_VERSION
 #		if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
-// unsafe strncpy gone from kernel - FIXME: use "safe/truncate" str cpy in user space
-static char *strncpy(char *dst, const char *src, size_t dsize)
+#			include <linux/string.h>  // strnlen, memcpy, memset
+// strncpy was removed from the kernel; provide libc semantics:
+// copy up to dsize chars of src, stop at src's NUL, zero-pad the rest of dst.
+// dst is NOT terminated when strlen(src) >= dsize (same as libc).
+static inline char *trace_strncpy(char *dst, const char *src, size_t dsize)
 {
-	strscpy(dst, src, dsize);  // will be null terminated at dsize (idx=dsize-1) if strlen(src)>=(dsize-1)
+	size_t n= strnlen(src, dsize);
+	memcpy(dst, src, n);
+	memset(dst + n, 0, dsize - n);
 	return dst;
 }
+#			define strncpy trace_strncpy
 #		endif
 /*****# define TMATCHCMP(pattern,str_)         (strcmp(pattern,str_)==0)    */  //MAKE MACRO RETURN TRUE IF MATCH
 #		define TMATCHCMP(needle, haystack)  strstr(haystack, needle)  //MAKE MACRO RETURN TRUE IF MATCH
